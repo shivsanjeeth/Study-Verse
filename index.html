@@ -330,8 +330,7 @@ document.addEventListener('click',e=>{
  else view(v);
 });
 $('#lgo').onclick=()=>enter(role);
-$('#dsend').onclick=()=>{const m=$('#dmsg');m.classList.remove('hide');m.textContent=$('#dn').value.trim()?'Thank you for your interest. Online demo requests are not switched on yet.':'Please type your school name first.'};
-
+$('#dsend').onclick=()=>{const m=$('#dmsg'),n=$('#dn').value.trim();m.classList.remove('hide');if(!n){m.textContent='Please type your school name first.';return}const body='School: '+n+'\nContact: '+$('#dc').value.trim()+'\nStudents: '+$('#ds').value.trim();m.textContent='Opening your email app. Please press Send there to finish your request.';location.href='mailto:originproductions6@gmail.com?subject='+encodeURIComponent('Study Verse demo request')+'&body='+encodeURIComponent(body)};
 go('home');
 </script>
 </body>
