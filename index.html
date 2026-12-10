@@ -64,7 +64,7 @@ input[type=text],textarea,select.f{width:100%;background:var(--card);border:2px 
 input[type=time],input[type=number]{width:100%;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;margin-top:8px}
 .tonly input[type=text]{margin-top:8px}
 textarea{min-height:90px}
-.hide{display:none}
+.hide{display:none!important}
 .note{color:var(--mut);font-size:.95rem}
 .ok-msg{color:var(--ok);font-weight:700;margin-top:8px}
 .tour{background:var(--soft);border-radius:16px;padding:16px;margin-bottom:18px}
@@ -106,7 +106,7 @@ textarea{min-height:90px}
 <label for="dc">Your name and phone or email</label><input type="text" id="dc">
 <label for="ds">Number of students</label><input type="text" id="ds">
 <div class="row" style="margin-top:14px"><button class="btn" id="dsend">Request a demo</button></div><p class="ok-msg hide" id="dmsg"></p></div></div>
-<p class="note" style="text-align:center;padding:20px">© Study Verse</p>
+<p class="note" style="text-align:center;padding:20px">© Study Verse · <a href="mailto:originproductions6@gmail.com" style="color:inherit">originproductions6@gmail.com</a></p>
 </div>
 
 <div id="login" class="hide"><div class="lg"><h1>Log in</h1><p class="note">Choose who you are.</p>
@@ -152,7 +152,7 @@ textarea{min-height:90px}
  </div>
  <div class="tour" id="tour">
   <b data-i="firstT">New here? Three easy steps</b>
-  <ol><li>Tap a big button below.</li><li>Need help? Tap <b>Ask Origin</b> and type your question in any language.</li><li>Change language at the top any time.</li></ol>
+  <ol><li>Tap a big button below.</li><li>Need help? Tap <b>Ask Study Verse</b> and type your question in any language.</li><li>Change language at the top any time.</li></ol>
   <button class="btn alt" style="margin-top:10px" id="hideTour">Got it</button>
  </div>
  <div class="grid">
@@ -330,7 +330,58 @@ document.addEventListener('click',e=>{
  else view(v);
 });
 $('#lgo').onclick=()=>enter(role);
-$('#dsend').onclick=()=>{const m=$('#dmsg');m.classList.remove('hide');m.textContent=$('#dn').value.trim()?'Thank you for your interest. Online demo requests are not switched on yet.':'Please type your school name first.'};
+
+/* ===== upgrade: everything below works in the browser (kept while the page is open) ===== */
+(()=>{
+const mk=(t,x,c)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const f12=t=>{const[h,m]=t.split(':').map(Number);return((h+11)%12+1)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM')};
+const inp=p=>{const i=mk('input');i.type='text';i.placeholder=p;i.style.marginTop='8px';return i};
+/* demo request form: sends to email, falls back to the visitor's email app */
+const EM='originproductions6@gmail.com';
+$('#dsend').onclick=async()=>{const m=$('#dmsg'),n=$('#dn').value.trim(),c=$('#dc').value.trim(),st=$('#ds').value.trim();m.classList.remove('hide');
+ if(!n||!c){m.textContent='Please fill in the school name and how we can reach you.';return}
+ m.textContent='Sending...';
+ try{const r=await fetch('https://formsubmit.co/ajax/'+EM,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({_subject:'Study Verse demo request',school:n,contact:c,students:st})});if(!r.ok)throw 0;m.textContent='Thank you. Your request was sent. We will write back by email.'}
+ catch(e){m.textContent='Opening your email app instead. Please press Send there.';location.href='mailto:'+EM+'?subject='+encodeURIComponent('Study Verse demo request')+'&body='+encodeURIComponent('School: '+n+'\nContact: '+c+'\nStudents: '+st)}};
+/* teacher: add an event */
+$('#eadd').onclick=()=>{const t=$('#et').value.trim(),tm=$('#etm').value;if(!t||!tm)return;const e=mk('div','ev'),d=mk('div');d.append(mk('b',t),document.createElement('br'),document.createTextNode($('#ep').value.trim()));e.append(mk('span',f12(tm),'tm'),d);$('.today').append(e);$('#et').value='';$('#ep').value=''};
+/* teacher: add marks */
+$('#madd').onclick=()=>{const sc=+$('#msc').value,o=+$('#mout').value,s=$('#ms').value.trim(),sb=$('#msub').value.trim();if(!s||!sb||!o)return;const p=Math.min(100,Math.round(100*sc/o)),r=mk('tr'),c=mk('td'),b=mk('div','bar2'),i=document.createElement('i'),g=mk('td'),pl=mk('span','pill'+(p<60?' warn':p>=80?' ok':''),p>=90?'A+':p>=80?'A':p>=70?'B+':p>=60?'B':'C');i.style.width=p+'%';b.append(i);c.append(b);g.append(pl);r.append(mk('td',s+' · '+sb),mk('td',sc+' / '+o),c,g);$('#marks table').append(r);$('#msc').value=''};
+/* attendance + absence reports */
+const aL=$('#attList');const addA=t=>{if(aL.querySelector('.note'))aL.replaceChildren();aL.prepend(mk('p',new Date().toISOString().slice(0,10)+' · '+t))};
+$('#aadd').onclick=()=>{const s=$('#as').value.trim();if(!s)return;addA(s+': '+$('#ast').value);$('#as').value=''};
+$('#absBtn').onclick=()=>{$('#absOk').classList.remove('hide');addA('Parent report: '+$('#abs').value)};
+/* lessons: record with camera or choose a video, then watch with speed control */
+let pick=null,rec,ch=[];
+$('#lf').onchange=e=>{pick=e.target.files[0]||null;$('#lmsg').textContent=pick?'Selected: '+pick.name:''};
+$('#recBtn').onclick=async()=>{if(rec&&rec.state==='recording'){rec.stop();return}try{const st=await navigator.mediaDevices.getUserMedia({video:true,audio:true}),pv=$('#prev');pv.srcObject=st;pv.classList.remove('hide');ch=[];rec=new MediaRecorder(st);rec.ondataavailable=e=>ch.push(e.data);rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());pv.srcObject=null;pv.classList.add('hide');pick=new Blob(ch,{type:rec.mimeType||'video/webm'});$('#recBtn').textContent='\u23fa Record with camera';$('#lmsg').textContent='Recording ready. Press Save lesson.'};rec.start();$('#recBtn').textContent='\u23f9 Stop recording'}catch(e){$('#lmsg').textContent='The camera is not allowed here. Please choose a video file instead.'}};
+$('#lsave').onclick=()=>{const t=$('#lt').value.trim();if(!t||!pick){$('#lmsg').textContent='Add a title and a video first.';return}const c=mk('div','card'),v=document.createElement('video');v.controls=true;v.src=URL.createObjectURL(pick);v.style.cssText='width:100%;border-radius:12px';const sp=mk('select');sp.setAttribute('aria-label','Speed');['0.75','1','1.25','1.5','2'].forEach(r=>{const o=mk('option',r+'x');o.value=r;if(r==='1')o.selected=true;sp.append(o)});sp.onchange=()=>{v.playbackRate=+sp.value};c.append(mk('h3',t),mk('p',$('#ls').value.trim(),'note'),v,sp);$('#live').prepend(c);pick=null;$('#lt').value='';$('#lmsg').textContent='Lesson added below. In the live app it is saved for every student.'};
+let ptm=null,pr=0,spd=1;
+const pc=mk('div');pc.innerHTML='<div class="row" style="margin-top:8px"><button class="chip" id="pp">Play</button><button class="chip" data-sp="0.75">0.75x</button><button class="chip" data-sp="1">1x</button><button class="chip" data-sp="1.5">1.5x</button></div><div class="bar2" style="margin-top:10px"><i id="pb" style="width:0"></i></div>';$('#player').append(pc);
+$('#pp').onclick=e=>{if(ptm){clearInterval(ptm);ptm=null;e.target.textContent='Play';return}e.target.textContent='Pause';ptm=setInterval(()=>{pr=Math.min(100,pr+2*spd);$('#pb').style.width=pr+'%';if(pr>=100){clearInterval(ptm);ptm=null;pr=0;$('#pp').textContent='Play'}},300)};
+$$('[data-sp]').forEach(b=>b.onclick=()=>{spd=+b.dataset.sp});
+/* PTM: real video-call room, slot booking, translate, seen */
+$('#join').onclick=()=>{const p=$('#pOk');p.replaceChildren();const a=mk('a','Open the meeting room');a.href='https://meet.jit.si/StudyVerse-Class8B-'+new Date().toISOString().slice(0,10);a.target='_blank';a.rel='noopener';p.append(mk('span','Join the video call: '),a);p.classList.remove('hide')};
+const T6=['6:30 PM','6:40 PM','6:50 PM','7:00 PM','7:10 PM','7:20 PM'];let bk=-1;
+const dS=()=>{const s=$('#slots');s.replaceChildren();T6.forEach((t,i)=>{const b=mk('button',t,'chip');b.setAttribute('aria-pressed',i===bk);b.onclick=()=>{const w=$('#bn').value.trim(),p=$('#pOk');p.classList.remove('hide');if(!w){p.textContent='Please type your child\u2019s name first.';return}bk=i;dS();p.textContent='Booked for '+t+'. A reminder comes 15 minutes before.'};s.append(b)})};dS();
+$('#slot').onclick=()=>$('#slots').scrollIntoView({behavior:'smooth'});
+const first=$('#chat .m');if(first){const o=first.textContent,hi='\u0928\u092e\u0938\u094d\u0924\u0947! \u092e\u0948\u0902 \u0936\u094d\u0930\u0940\u092e\u0924\u0940 \u0930\u093e\u0913 \u0939\u0942\u0901\u0964 \u0906\u0930\u0935 \u0915\u0940 \u092a\u0922\u093c\u093e\u0908 \u0915\u0947 \u092c\u093e\u0930\u0947 \u092e\u0947\u0902 \u0915\u0941\u091b \u092d\u0940 \u092a\u0942\u091b\u093f\u090f\u0964';const sp=mk('span',o),b=mk('button','Translate','chip');b.style.cssText='margin-top:6px;padding:0 10px;font-size:.85rem;display:block';let on=false;b.onclick=()=>{on=!on;sp.textContent=on?hi:o;b.textContent=on?'Show original':'Translate'};first.replaceChildren(sp,b)}
+const snd=()=>{const i=$('#msg'),v=i.value.trim();if(!v)return;add($('#chat'),v,1);const l=$('#chat').lastChild;l.append(mk('small','Seen by teacher \u2713'));i.value='';setTimeout(()=>add($('#chat'),'Thank you. I will reply by tomorrow morning.'),700)};
+$('#send').onclick=snd;$('#msg').onkeydown=e=>{if(e.key==='Enter')snd()};
+/* teacher zone: homework, worksheets, notices */
+const hw=$('#tt-hw');hw.replaceChildren(mk('h3','Homework to check: 8-B Maths'));
+const hrow=(s,t)=>{const r=mk('div','row');r.style.cssText='justify-content:space-between;margin-top:10px';const p=mk('span','pill','Pending');const a=mk('button','Done \u2713','btn alt'),b=mk('button','Redo','btn alt');a.onclick=()=>{p.textContent='Done';p.className='pill ok'};b.onclick=()=>{p.textContent='Redo';p.className='pill warn'};const w=mk('span','row');w.append(p,a,b);r.append(mk('span',s+' \u00b7 '+t),w);hw.append(r)};
+hrow('Aarav K.','Exercise 4.2');hrow('Diya S.','Exercise 4.2');hrow('Rohan P.','Exercise 4.2');
+const ha=inp('Student name'),hb=inp('Task'),hbt=mk('button','Add homework','btn alt');hbt.style.marginTop='8px';hbt.onclick=()=>{if(ha.value.trim()){hrow(ha.value.trim(),hb.value.trim()||'Task');ha.value=hb.value=''}};hw.append(ha,hb,hbt);
+const ws=$('#tt-ws');ws.replaceChildren(mk('h3','Worksheets'));const wl=$('#wsList');const wsAdd=(t,u)=>{if(wl.querySelector('.note'))wl.replaceChildren();const a=mk('a','\ud83d\udcc4 '+t);if(u){a.href=u;a.target='_blank';a.rel='noopener'}wl.append(mk('p').appendChild(a)&&a.parentNode);ws.append(mk('p','\ud83d\udcc4 '+t))};
+['Fractions practice (20 questions)','Decimals warm-up (10 questions)'].forEach(t=>wsAdd(t));
+const wt=inp('Worksheet title'),wf=mk('input');wf.type='file';wf.style.marginTop='8px';const wb=mk('button','Add worksheet','btn acc');wb.style.marginTop='8px';wb.onclick=()=>{if(!wt.value.trim())return;wsAdd(wt.value.trim(),wf.files[0]?URL.createObjectURL(wf.files[0]):'');wt.value='';wf.value=''};ws.append(wt,wf,wb);
+const pv=$('#tt-vid');pv.replaceChildren(mk('h3','Posts for parents and students'));const pt=mk('textarea');pt.placeholder='Write a post';const pb=mk('button','Publish post','btn acc'),pm=mk('p','','ok-msg');pb.onclick=()=>{const v=pt.value.trim();if(!v)return;const nc=[...document.querySelectorAll('#home .card')].find(c=>c.textContent.includes('School notices'));if(nc)nc.append(mk('p','\ud83d\udccc '+v));pt.value='';pm.textContent='Posted. Parents see it on Home.'};pv.append(pt,pb,pm);
+/* helper: more answers, including art ideas */
+const art=['Draw your favourite festival using only three colours. Start with light pencil, then add one dark colour for the outlines.','Make a leaf rubbing: put a leaf under paper and rub a crayon sideways. Cut it out and stick it on a card.','Draw your school gate in the morning. Add one thing you notice that you never noticed before.','Fold a paper in four. In each box draw the same tree in a different season.'];let ai=0;
+KB.unshift([/art|draw|paint|colou?r|craft/i,null],[/homework|worksheet/i,'Homework and worksheets are listed for your class. Teachers add them in the Teacher Zone.'],[/language|hindi|telugu|tamil|kannada|marathi|bengali/i,'Use the language box at the top of the page. It changes the menu and the headings.']);
+KB[0][1]=null;const oa=ask;ask=function(v){v=(v||$('#aq').value).trim();if(/art|draw|paint|colou?r|craft/i.test(v)){add($('#aichat'),v,1);$('#aq').value='';const t=art[ai++%art.length];setTimeout(()=>add($('#aichat'),'Art idea: '+t),400);return}oa(v)};
+})();
 
 go('home');
 </script>
